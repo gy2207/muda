@@ -92,7 +92,9 @@ private struct AppNavigationBarBackground: ViewModifier {
             #if os(iOS)
             .toolbarRole(.navigationStack)
             .toolbar(phoneLayout.isEnabled ? .visible : .hidden, for: .navigationBar)
-            .modifier(PhoneNavigationGlass(backgroundColor: pageBackground))
+            .modifier(PhoneNavigationGlass(backgroundColor: pageBackground,
+                                           themeBase: Theme.windowSurface,
+                                           themeTint: Theme.chromeTint ?? .clear))
             #else
             // MainWindowConfigurator controls NSToolbar visibility. Hiding the
             // SwiftUI window toolbar also removes the native window buttons
@@ -131,12 +133,18 @@ private struct AppNavigationBarBackground: ViewModifier {
 /// titles, buttons, scroll-edge transitions and the back gesture.
 private struct PhoneNavigationGlass: ViewModifier {
     let backgroundColor: Color?
+    let themeBase: Color
+    let themeTint: Color
     var phoneLayout = PhonePageLayout()
     @ViewBuilder
     func body(content: Content) -> some View {
         if phoneLayout.isEnabled {
             if #available(iOS 26.0, *) { content }
-            else { content.background(LegacyPhoneNavigationGlass(backgroundColor: backgroundColor)) }
+            else {
+                content.background(LegacyPhoneNavigationGlass(backgroundColor: backgroundColor,
+                                                              themeBase: themeBase,
+                                                              themeTint: themeTint))
+            }
         } else { content }
     }
 }
@@ -145,6 +153,8 @@ private struct PhoneNavigationGlass: ViewModifier {
 /// large titles and pushed pages keep UIKit's sizing and back gestures.
 private struct LegacyPhoneNavigationGlass: UIViewControllerRepresentable {
     let backgroundColor: Color?
+    let themeBase: Color
+    let themeTint: Color
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -154,6 +164,8 @@ private struct LegacyPhoneNavigationGlass: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: NavigationGlassController, context: Context) {
         controller.pageBackground = backgroundColor.map { UIColor($0) }
+        controller.themeBase = UIColor(themeBase)
+        controller.themeTint = UIColor(themeTint)
         controller.dark = colorScheme == .dark
         controller.reduceTransparency = reduceTransparency
         controller.applyAppearance()
@@ -162,6 +174,8 @@ private struct LegacyPhoneNavigationGlass: UIViewControllerRepresentable {
 
 private final class NavigationGlassController: UIViewController {
     var pageBackground: UIColor?
+    var themeBase: UIColor = .systemBackground
+    var themeTint: UIColor = .clear
     var dark = false
     var reduceTransparency = false
 
@@ -186,44 +200,27 @@ private final class NavigationGlassController: UIViewController {
         // appearance will apply its own environment without recoloring another tab.
         guard isViewLoaded, view.window != nil,
               let bar = navigationController?.navigationBar else { return }
+        // No page colour supplied: the theme's own base surface, so the bar
+        // never keeps a system colour of its own.
+        let base = pageBackground ?? themeBase
         let appearance = UINavigationBarAppearance()
         appearance.configureWithTransparentBackground()
         if reduceTransparency {
-            appearance.backgroundColor = pageBackground ?? .systemBackground
+            appearance.backgroundColor = base
         } else {
             appearance.backgroundEffect = UIBlurEffect(style: dark
                 ? .systemUltraThinMaterialDark : .systemUltraThinMaterialLight)
-            appearance.backgroundColor = (dark ? UIColor.black : .white)
-                .withAlphaComponent(GlassSurfaceStyle.faceOpacity(dark: dark))
-            appearance.backgroundImage = faceHighlight()
-            appearance.shadowColor = UIColor.white.withAlphaComponent(
-                GlassSurfaceStyle.highlightOpacity(dark: dark) * 0.35)
+            appearance.backgroundColor = themeTint
         }
         bar.standardAppearance = appearance
         // At the scroll edge, match the page without a material tint or seam.
         let scrollEdge = UINavigationBarAppearance()
         scrollEdge.configureWithOpaqueBackground()
-        scrollEdge.backgroundColor = pageBackground ?? .systemBackground
+        scrollEdge.backgroundColor = base
         scrollEdge.shadowColor = .clear
         bar.scrollEdgeAppearance = scrollEdge
         bar.compactAppearance = appearance
         bar.compactScrollEdgeAppearance = scrollEdge
-    }
-
-    private func faceHighlight() -> UIImage {
-        let size = CGSize(width: 2, height: 128)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        return UIGraphicsImageRenderer(size: size, format: format).image { renderer in
-            let colors = [UIColor.white.withAlphaComponent(dark ? 0.07 : 0.18).cgColor,
-                          UIColor.white.withAlphaComponent(0.01).cgColor,
-                          UIColor.black.withAlphaComponent(dark ? 0.06 : 0.02).cgColor]
-            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                                         colors: colors as CFArray, locations: [0, 0.5, 1]) {
-                renderer.cgContext.drawLinearGradient(gradient, start: .zero,
-                    end: CGPoint(x: 0, y: size.height), options: [])
-            }
-        }.resizableImage(withCapInsets: .zero, resizingMode: .stretch)
     }
 }
 

@@ -112,6 +112,23 @@ final class SettingsManager: ObservableObject {
         static let mixWithOtherApps = "settings.mixWithOtherApps"
         #endif
         static let desktopLyricsCentered = "settings.desktopLyricsCentered"
+        static let desktopLyricsFontFamily = "settings.desktopLyricsFontFamily"
+        static let desktopLyricsFontWeight = "settings.desktopLyricsFontWeight"
+        static let desktopLyricsAlignment = "settings.desktopLyricsAlignment"
+        static let desktopLyricsShowsBackground = "settings.desktopLyricsShowsBackground"
+        static let desktopLyricsShowsFrame = "settings.desktopLyricsShowsFrame"
+        static let desktopLyricsLocked = "settings.desktopLyricsLocked"
+        static let desktopLyricsFrameWidth = "settings.desktopLyricsFrameWidth"
+        static let desktopLyricsFontSize = "settings.desktopLyricsFontSize"
+        static let desktopLyricsColorHex = "settings.desktopLyricsColorHex"
+        static let desktopLyricsKaraoke = "settings.desktopLyricsKaraoke"
+        static let desktopLyricsSungColorHex = "settings.desktopLyricsSungColorHex"
+        static let desktopLyricsUnsungColorHex = "settings.desktopLyricsUnsungColorHex"
+        static let themeColorHex = "settings.themeColorHex"
+        static let accentColorHex = "settings.accentColorHex"
+        static let accentFollowsTheme = "settings.accentFollowsTheme"
+        static let glassStyle = "settings.glassStyle"
+        static let windowOpacity = "settings.windowOpacity"
         static let mainWindowAmbientBackground = "settings.showMainWindowAmbientBackground"
         static let mainWindowAmbientBackgroundIntensity = "settings.mainWindowAmbientBackgroundIntensity"
         static let enableAudioCache = "settings.enableAudioCache"
@@ -275,6 +292,130 @@ final class SettingsManager: ObservableObject {
         didSet { UserDefaults.standard.set(desktopLyricsCentered, forKey: Keys.desktopLyricsCentered) }
     }
 
+    static let desktopLyricsFontSizeRange: ClosedRange<Double> = 16...48
+
+    /// PostScript name of the desktop-lyrics face; empty means the system
+    /// rounded face, and `DesktopLyricsFont` holds the choices.
+    @Published var desktopLyricsFontFamily: String {
+        didSet { UserDefaults.standard.set(desktopLyricsFontFamily, forKey: Keys.desktopLyricsFontFamily) }
+    }
+
+    @Published var desktopLyricsFontSize: Double {
+        didSet { UserDefaults.standard.set(desktopLyricsFontSize, forKey: Keys.desktopLyricsFontSize) }
+    }
+
+    @Published var desktopLyricsFontWeight: String {
+        didSet { UserDefaults.standard.set(desktopLyricsFontWeight, forKey: Keys.desktopLyricsFontWeight) }
+    }
+
+    @Published var desktopLyricsAlignment: String {
+        didSet { UserDefaults.standard.set(desktopLyricsAlignment, forKey: Keys.desktopLyricsAlignment) }
+    }
+
+    @Published var desktopLyricsShowsBackground: Bool {
+        didSet { UserDefaults.standard.set(desktopLyricsShowsBackground, forKey: Keys.desktopLyricsShowsBackground) }
+    }
+
+    /// Show the lyric frame's border, lock button and resize edges. The frame
+    /// still bounds the lyrics while it is hidden.
+    @Published var desktopLyricsShowsFrame: Bool {
+        didSet { UserDefaults.standard.set(desktopLyricsShowsFrame, forKey: Keys.desktopLyricsShowsFrame) }
+    }
+
+    @Published var desktopLyricsLocked: Bool {
+        didSet { UserDefaults.standard.set(desktopLyricsLocked, forKey: Keys.desktopLyricsLocked) }
+    }
+
+    /// The frame's width as a fraction of the screen, so it survives a
+    /// display change.
+    static let desktopLyricsFrameWidthRange: ClosedRange<Double> = 0.05...1
+
+    @Published var desktopLyricsFrameWidth: Double {
+        didSet { UserDefaults.standard.set(desktopLyricsFrameWidth, forKey: Keys.desktopLyricsFrameWidth) }
+    }
+
+    /// sRGB hex, so a chosen colour survives a relaunch without archiving one.
+    @Published var desktopLyricsColorHex: String {
+        didSet { UserDefaults.standard.set(desktopLyricsColorHex, forKey: Keys.desktopLyricsColorHex) }
+    }
+
+    /// Recolour the lyric as it is sung: sung characters in the lyric colour,
+    /// the rest dim until the sweep reaches them.
+    @Published var desktopLyricsKaraoke: Bool {
+        didSet { UserDefaults.standard.set(desktopLyricsKaraoke, forKey: Keys.desktopLyricsKaraoke) }
+    }
+
+    /// Karaoke colours as sRGB hex. An empty value follows the lyric colour:
+    /// full strength for the sung part, dimmed for the rest.
+    @Published var desktopLyricsSungColorHex: String {
+        didSet { UserDefaults.standard.set(desktopLyricsSungColorHex, forKey: Keys.desktopLyricsSungColorHex) }
+    }
+
+    @Published var desktopLyricsUnsungColorHex: String {
+        didSet { UserDefaults.standard.set(desktopLyricsUnsungColorHex, forKey: Keys.desktopLyricsUnsungColorHex) }
+    }
+
+    /// The colour the whole interface is built from, as sRGB hex. Empty follows
+    /// the system accent and the system surfaces.
+    @Published var themeColorHex: String {
+        didSet {
+            UserDefaults.standard.set(themeColorHex, forKey: Keys.themeColorHex)
+            syncPalette()
+        }
+    }
+
+    /// The accent for icons and selection, as sRGB hex. Empty follows the
+    /// system accent. Ignored while `accentFollowsTheme` is on.
+    @Published var accentColorHex: String {
+        didSet {
+            UserDefaults.standard.set(accentColorHex, forKey: Keys.accentColorHex)
+            syncPalette()
+        }
+    }
+
+    /// Whether the accent is generated from the theme colour instead of the
+    /// separately chosen one.
+    @Published var accentFollowsTheme: Bool {
+        didSet {
+            UserDefaults.standard.set(accentFollowsTheme, forKey: Keys.accentFollowsTheme)
+            syncPalette()
+        }
+    }
+
+    /// Which translucent surface the floating chrome uses.
+    @Published var glassStyle: String {
+        didSet {
+            UserDefaults.standard.set(glassStyle, forKey: Keys.glassStyle)
+            ThemeStore.shared.glassStyle = CodaGlassStyle(rawValue: glassStyle) ?? .liquid
+        }
+    }
+
+    /// How solid the main window's background surfaces are, so the desktop
+    /// shows through the app while text and controls stay crisp.
+    static let windowOpacityRange: ClosedRange<Double> = 0...1
+
+    @Published var windowOpacity: Double {
+        didSet {
+            UserDefaults.standard.set(windowOpacity, forKey: Keys.windowOpacity)
+            ThemeStore.shared.windowOpacity = windowOpacity
+            syncPalette()
+        }
+    }
+
+    private func syncPalette() {
+        ThemeStore.shared.palette = ThemePalette(
+            themeHex: themeColorHex,
+            accentHex: accentColorHex,
+            derivesAccent: accentFollowsTheme
+        )
+    }
+
+    /// The appearance to render in: a chosen theme colour decides it, so text
+    /// stays legible on that colour.
+    var effectiveColorScheme: ColorScheme? {
+        ThemeStore.shared.palette.scheme ?? appearance.colorScheme
+    }
+
     static let mainWindowAmbientBackgroundIntensityRange = 0.5...1.5
 
     #if os(macOS)
@@ -338,6 +479,26 @@ final class SettingsManager: ObservableObject {
         mixWithOtherApps = defaults.bool(forKey: Keys.mixWithOtherApps)
         #endif
         desktopLyricsCentered = defaults.object(forKey: Keys.desktopLyricsCentered) as? Bool ?? false
+        desktopLyricsFontFamily = defaults.string(forKey: Keys.desktopLyricsFontFamily) ?? ""
+        let storedDesktopLyricsFontSize = defaults.object(forKey: Keys.desktopLyricsFontSize) as? Double ?? 26
+        desktopLyricsFontSize = min(
+            max(storedDesktopLyricsFontSize, Self.desktopLyricsFontSizeRange.lowerBound),
+            Self.desktopLyricsFontSizeRange.upperBound
+        )
+        desktopLyricsColorHex = defaults.string(forKey: Keys.desktopLyricsColorHex) ?? "FFFFFF"
+        desktopLyricsKaraoke = defaults.object(forKey: Keys.desktopLyricsKaraoke) as? Bool ?? true
+        desktopLyricsSungColorHex = defaults.string(forKey: Keys.desktopLyricsSungColorHex) ?? ""
+        desktopLyricsUnsungColorHex = defaults.string(forKey: Keys.desktopLyricsUnsungColorHex) ?? ""
+        desktopLyricsFontWeight = defaults.string(forKey: Keys.desktopLyricsFontWeight) ?? "bold"
+        desktopLyricsAlignment = defaults.string(forKey: Keys.desktopLyricsAlignment) ?? "center"
+        desktopLyricsShowsBackground = defaults.object(forKey: Keys.desktopLyricsShowsBackground) as? Bool ?? true
+        desktopLyricsShowsFrame = defaults.object(forKey: Keys.desktopLyricsShowsFrame) as? Bool ?? false
+        desktopLyricsLocked = defaults.object(forKey: Keys.desktopLyricsLocked) as? Bool ?? false
+        let storedDesktopLyricsFrameWidth = defaults.object(forKey: Keys.desktopLyricsFrameWidth) as? Double ?? 0.15
+        desktopLyricsFrameWidth = min(
+            max(storedDesktopLyricsFrameWidth, Self.desktopLyricsFrameWidthRange.lowerBound),
+            Self.desktopLyricsFrameWidthRange.upperBound
+        )
         defaults.set(false, forKey: Keys.mainWindowAmbientBackground)
         let storedAmbientBackgroundIntensity = defaults.object(
             forKey: Keys.mainWindowAmbientBackgroundIntensity
@@ -346,5 +507,17 @@ final class SettingsManager: ObservableObject {
             max(storedAmbientBackgroundIntensity, Self.mainWindowAmbientBackgroundIntensityRange.lowerBound),
             Self.mainWindowAmbientBackgroundIntensityRange.upperBound
         )
+        themeColorHex = defaults.string(forKey: Keys.themeColorHex) ?? ""
+        accentColorHex = defaults.string(forKey: Keys.accentColorHex) ?? ColorPreset.defaultAccent.hex
+        accentFollowsTheme = defaults.object(forKey: Keys.accentFollowsTheme) as? Bool ?? true
+        glassStyle = defaults.string(forKey: Keys.glassStyle) ?? CodaGlassStyle.liquid.rawValue
+        let storedWindowOpacity = defaults.object(forKey: Keys.windowOpacity) as? Double ?? 1
+        windowOpacity = min(
+            max(storedWindowOpacity, Self.windowOpacityRange.lowerBound),
+            Self.windowOpacityRange.upperBound
+        )
+        ThemeStore.shared.glassStyle = CodaGlassStyle(rawValue: glassStyle) ?? .liquid
+        ThemeStore.shared.windowOpacity = windowOpacity
+        syncPalette()
     }
 }

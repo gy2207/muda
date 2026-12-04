@@ -948,9 +948,11 @@ struct AddToPlaylistSheet: View {
             content.presentationBackground(Theme.barMaterial)
         } else {
             content.background(Theme.barMaterial)
+                .background { Theme.chromeTint ?? .clear }
         }
         #else
         content.background(Theme.barMaterial)
+            .background { Theme.chromeTint ?? .clear }
         #endif
     }
 

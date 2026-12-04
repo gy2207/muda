@@ -1,6 +1,9 @@
 // Shared product identity. Do not put signing credentials in this file.
-CODA_APP_NAME = Coda
-CODA_BUNDLE_IDENTIFIER = wow.caicai.coda
+CODA_APP_NAME = muda
+// This fork's own identity, so it installs beside upstream Coda instead of
+// replacing it. Keep it in step with `CodaIdentity.releaseBundleIdentifier`,
+// which namespaces the keychain, Application Support and Caches.
+CODA_BUNDLE_IDENTIFIER = com.guoyu.muda
 CODA_DEVELOPMENT_BUNDLE_IDENTIFIER = $(CODA_BUNDLE_IDENTIFIER).dev
 CODA_REPOSITORY = Wow-CaiCai/Coda
 CODA_DEVELOPER_NAME = Wow-CaiCai

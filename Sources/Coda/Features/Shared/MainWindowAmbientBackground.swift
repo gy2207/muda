@@ -53,10 +53,10 @@ struct MainWindowAmbientBackground: View {
 
 enum MainWindowAmbientOpacity {
     static func gradient(isDark: Bool, intensity: Double) -> Double {
-        (isDark ? 0.14 : 0.08) * intensity
+        (isDark ? 0.07 : 0.04) * intensity
     }
 
     static func glow(isDark: Bool, intensity: Double) -> Double {
-        (isDark ? 0.18 : 0.12) * intensity
+        (isDark ? 0.09 : 0.06) * intensity
     }
 }

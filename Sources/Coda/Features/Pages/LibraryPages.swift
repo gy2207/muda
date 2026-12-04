@@ -39,10 +39,10 @@ struct RecentsView: View {
                     } label: {
                         Label("播放全部", systemImage: "play.fill")
                             .font(Theme.Typography.body.weight(.semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.onAccent)
                             .padding(.horizontal, Theme.Spacing.component)
                             .padding(.vertical, Theme.Spacing.small)
-                            .background(Theme.accentGradient, in: Capsule())
+                            .background(Theme.accent, in: Capsule())
                     }
                     .buttonStyle(.pressable)
                     .disabled(records.isEmpty)
@@ -172,10 +172,10 @@ struct CloudView: View {
                     } label: {
                         Label("播放全部", systemImage: "play.fill")
                             .font(Theme.Typography.body.weight(.semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.onAccent)
                             .padding(.horizontal, Theme.Spacing.component)
                             .padding(.vertical, Theme.Spacing.small)
-                            .background(Theme.accentGradient, in: Capsule())
+                            .background(Theme.accent, in: Capsule())
                     }
                     .buttonStyle(.pressable)
                     .disabled(items.isEmpty)
@@ -242,6 +242,7 @@ struct CloudView: View {
                     Text("正在上传音乐，请保持应用打开…").font(Theme.Typography.caption)
                 }
                 .padding().background(.regularMaterial, in: Capsule())
+                .background { Capsule().fill(Theme.chromeTint ?? .clear) }
                 .padding(.bottom, 90)
             }
         }

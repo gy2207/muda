@@ -9,7 +9,7 @@ struct DisclosureChevron: View {
     var body: some View {
         Image(systemName: "chevron.right")
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(Theme.accent)
+            .foregroundStyle(.tertiary)
             .accessibilityHidden(true)
     }
 }
@@ -173,12 +173,12 @@ struct VIPBadge: View {
     var body: some View {
         Text("VIP")
             .font(Theme.Typography.badge.weight(.bold))
-            .foregroundStyle(Theme.accent)
+            .foregroundStyle(.secondary)
             .padding(.horizontal, Theme.Spacing.tight)
             .padding(.vertical, Theme.Spacing.micro)
             .overlay(
                 RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .stroke(Theme.accent.opacity(0.8), lineWidth: 1)
+                    .stroke(.secondary.opacity(0.5), lineWidth: 1)
             )
     }
 }
@@ -195,15 +195,14 @@ struct PlayOverlayButton: View {
         Button(action: action) {
             Image(systemName: "play.fill")
                 .font(.system(size: size * 0.38, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.accent)
                 .frame(width: size, height: size)
-                .background(Theme.accent.opacity(0.92), in: Circle())
-                .shadow(color: .black.opacity(0.3), radius: 8, y: 3)
+                .background(.white, in: Circle())
+                .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
         }
         .buttonStyle(.pressable)
         .opacity(visible ? 1 : 0)
-        .scaleEffect(visible ? 1 : 0.7)
-        .animation(AppAnimation.spring, value: visible)
+        .animation(AppAnimation.quick, value: visible)
         // Opacity alone leaves it clickable while invisible.
         .allowsHitTesting(visible)
         #else

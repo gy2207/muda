@@ -31,7 +31,7 @@ struct FMView: View {
 
     private var backdrop: some View {
         ZStack {
-            Platform.windowBackgroundColor
+            Theme.windowSurface
             if let cover = track?.album.picUrl?.resizedImageURL(384) {
                 CachedAsyncImage(url: cover)
                     .scaledToFill()
@@ -40,7 +40,7 @@ struct FMView: View {
                     .saturation(1.4)
             }
             LinearGradient(
-                colors: [.clear, Platform.windowBackgroundColor.opacity(0.6)],
+                colors: [.clear, Theme.windowSurface.opacity(0.6)],
                 startPoint: .top, endPoint: .bottom
             )
         }
@@ -108,11 +108,10 @@ struct FMView: View {
                     } label: {
                         Label("开始漫游", systemImage: "wave.3.right")
                             .font(Theme.Typography.body.weight(.semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.onAccent)
                             .padding(.horizontal, Theme.Spacing.page)
                             .padding(.vertical, Theme.Spacing.control)
-                            .background(Theme.accentGradient, in: Capsule())
-                            .shadow(color: Theme.accent.opacity(0.35), radius: 10, y: 3)
+                            .background(Theme.accent, in: Capsule())
                     }
                     .buttonStyle(.pressable)
                 }
@@ -144,15 +143,14 @@ struct FMView: View {
             } label: {
                 ZStack {
                     Circle()
-                        .fill(Theme.accentGradient)
+                        .fill(Theme.accent)
                         .frame(width: 64, height: 64)
-                        .shadow(color: Theme.accent.opacity(0.4), radius: 12, y: 4)
                     if player.showsPlaybackLoading {
-                        ProgressView().tint(.white)
+                        ProgressView().tint(Theme.onAccent)
                     } else {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 24, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.onAccent)
                             .modifier(PlayerSymbolTransition(symbol: player.isPlaying ? "pause.fill" : "play.fill"))
                     }
                 }

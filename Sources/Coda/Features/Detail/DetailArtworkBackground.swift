@@ -88,7 +88,7 @@ actor DetailArtworkProvider {
             let green = Double(pixel[1]) / 255
             let blue = Double(pixel[2]) / 255
             let isDark = red * 0.2126 + green * 0.7152 + blue * 0.0722 < 0.52
-            let sourceWeight = isDark ? 0.38 : 0.30
+            let sourceWeight = isDark ? 0.18 : 0.14
             let neutral = isDark ? 0.055 * 0.62 : 0.94 * 0.70
             let blur = CIFilter.gaussianBlur()
             blur.inputImage = image.clampedToExtent()
@@ -193,7 +193,7 @@ struct DetailArtworkBackground: ViewModifier {
                 Image(decorative: image, scale: 1)
                     .resizable().scaledToFill()
                     .frame(width: size.width, height: size.height)
-                    .opacity(0.22)
+                    .opacity(0.12)
             }
             LinearGradient(colors: palette.isDark
                 ? [.black.opacity(0.08), .black.opacity(0.24), .black.opacity(0.40)]

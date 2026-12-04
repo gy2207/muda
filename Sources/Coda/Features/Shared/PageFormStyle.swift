@@ -27,10 +27,12 @@ extension View {
 }
 
 private struct PageFormRows: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
     func body(content: Content) -> some View {
         #if os(iOS)
         if UIDevice.current.userInterfaceIdiom == .pad {
-            content.listRowBackground(Color(uiColor: .secondarySystemBackground))
+            content.listRowBackground(Theme.LikedMusic.surface(colorScheme))
         } else {
             content
         }

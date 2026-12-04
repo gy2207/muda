@@ -97,6 +97,10 @@ struct NeteaseLoginSheet: View {
                     }
                     .padding(Theme.Spacing.control)
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Theme.chromeTint ?? .clear)
+                    }
                 }
             }
 

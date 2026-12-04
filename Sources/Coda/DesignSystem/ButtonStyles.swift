@@ -1,32 +1,11 @@
 import SwiftUI
 
-/// Cards that scale up on hover, scale down on press, with a soft shadow.
+/// Cards answer presses with a quiet dim; hovering neither scales nor shadows them.
 struct InteractiveCardStyle: ButtonStyle {
-    var showShadow = true
-    var hoverScale: CGFloat = 1.02
-    var pressScale: CGFloat = 0.98
-
-    #if os(macOS)
-    @State private var isHovering = false
-    #endif
-
     func makeBody(configuration: Configuration) -> some View {
-        #if os(macOS)
         configuration.label
-            .scaleEffect(configuration.isPressed ? pressScale : (isHovering ? hoverScale : 1.0))
-            .shadow(
-                color: showShadow && isHovering ? .black.opacity(0.15) : .clear,
-                radius: isHovering ? 12 : 0,
-                x: 0,
-                y: isHovering ? 4 : 0
-            )
-            .animation(AppAnimation.spring, value: configuration.isPressed)
-            .animation(AppAnimation.spring, value: isHovering)
-            .scrollAwareHover { isHovering = $0 }
-        #else
-        configuration.label
-            .opacity(configuration.isPressed ? 0.8 : 1.0)
-        #endif
+            .opacity(configuration.isPressed ? 0.85 : 1.0)
+            .animation(AppAnimation.quick, value: configuration.isPressed)
     }
 }
 
@@ -64,7 +43,7 @@ struct InteractiveRowStyle: ButtonStyle {
 
 /// Subtle press feedback for icon buttons.
 struct PressableButtonStyle: ButtonStyle {
-    var pressScale: CGFloat = 0.9
+    var pressScale: CGFloat = 0.94
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
@@ -96,10 +75,10 @@ struct ChipButtonStyle: ButtonStyle {
                         : AnyShapeStyle(.primary.opacity(isHovering ? 0.1 : 0.06))
                 )
             )
-            .foregroundStyle(isSelected ? .white : .primary)
-            .scaleEffect(configuration.isPressed ? 0.95 : (isHovering ? 1.03 : 1.0))
-            .animation(AppAnimation.spring, value: configuration.isPressed)
-            .animation(AppAnimation.spring, value: isHovering)
+            .foregroundStyle(isSelected ? Theme.onAccent : .primary)
+            .opacity(configuration.isPressed ? 0.7 : 1.0)
+            .animation(AppAnimation.quick, value: configuration.isPressed)
+            .animation(AppAnimation.quick, value: isHovering)
             .scrollAwareHover { isHovering = $0 }
         #else
         configuration.label
@@ -113,9 +92,9 @@ struct ChipButtonStyle: ButtonStyle {
                         : AnyShapeStyle(.primary.opacity(0.06))
                 )
             )
-            .foregroundStyle(isSelected ? .white : .primary)
-            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
-            .animation(AppAnimation.spring, value: configuration.isPressed)
+            .foregroundStyle(isSelected ? Theme.onAccent : .primary)
+            .opacity(configuration.isPressed ? 0.7 : 1.0)
+            .animation(AppAnimation.quick, value: configuration.isPressed)
         #endif
     }
 }

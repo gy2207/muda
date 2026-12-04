@@ -177,6 +177,7 @@ struct SidebarView: View {
                 .accessibilityElement(children: .ignore)
         }
         .buttonStyle(.plain)
+        .noFocusRing()
         .onHover { hovering in
             withAnimation(reduceMotion ? nil : AppAnimation.quick) { isHoveringIdentity = hovering }
         }
@@ -506,7 +507,7 @@ private struct SidebarRow<Icon: View>: View {
                     .accessibilityHidden(true)
                 title
                     .font(.system(size: textSize))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(isSelected ? Theme.accent : Color.primary)
                     .lineLimit(1)
             }
             .padding(.horizontal, SidebarLayout.rowPadding)

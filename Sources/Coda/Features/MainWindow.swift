@@ -247,7 +247,7 @@ struct MainWindow: View {
                         }
                     }) {
                     NowPlayingView(onOpenDestination: openDestination,
-                        backgroundColorScheme: settings.appearance.colorScheme ?? colorScheme)
+                        backgroundColorScheme: settings.effectiveColorScheme ?? colorScheme)
                         .environmentObject(artworkStore)
                         .background(ArrowCursorOverride())
                         .modifier(ToastOverlay(topPadding: 12))
@@ -461,7 +461,7 @@ struct MainWindow: View {
                 IPadMainColumnPlayerBar(geometry: mainColumnGeometry)
                     .padding(.bottom, legacySystemInsets.bottom + legacyKeyboardOverlap)
             }
-            .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+            .background(Theme.windowSurface.ignoresSafeArea())
             .onAppear { mainColumnGeometry.update(layout) }
             .onChange(of: layout) { next in
                 if scenePhase == .active { mainColumnGeometry.update(next) }
@@ -722,6 +722,7 @@ struct MainWindowConfigurator: NSViewRepresentable {
                 window.delegate = self
             }
             AppDelegate.shared?.mainWindow = window
+            AppDelegate.shared?.applyWindowTranslucency()
             observeFullScreenChanges(of: window)
             observeWindowVisibility(of: window)
             refreshWindowVisibility()

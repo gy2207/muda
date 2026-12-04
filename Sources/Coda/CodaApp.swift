@@ -15,16 +15,25 @@ public struct CodaApp: App {
     public init() {}
 
     public var body: some Scene {
-        Window("Coda", id: "main") {
+        Window("muda", id: "main") {
             MainWindow()
                 .environmentObject(player)
                 .environmentObject(account)
                 .environmentObject(settings)
                 .environmentObject(toasts)
                 .tint(Theme.accent)
-                .preferredColorScheme(settings.appearance.colorScheme)
+                .preferredColorScheme(settings.effectiveColorScheme)
                 .frame(minWidth: WindowLayout.minimumWidth,
                        minHeight: Theme.Layout.minWindowHeight)
+                .background {
+                    if settings.windowOpacity < 1, !ThemeStore.shared.reduceTransparency {
+                        BehindWindowBackdrop()
+                            // Rebuilds the pane when the glass style changes,
+                            // since the two styles are different AppKit views.
+                            .id(settings.glassStyle)
+                            .ignoresSafeArea()
+                    }
+                }
         }
         .defaultSize(width: Theme.Layout.defaultWindowWidth,
                      height: Theme.Layout.defaultWindowHeight)
@@ -109,7 +118,7 @@ public struct CodaApp: App {
         #if DEBUG
         Window(AutoMixDebugPanel.windowTitle, id: AutoMixDebugPanel.windowID) {
             AutoMixDebugPanel()
-                .preferredColorScheme(settings.appearance.colorScheme)
+                .preferredColorScheme(settings.effectiveColorScheme)
         }
         .defaultSize(width: 460, height: 620)
         .windowResizability(.contentMinSize)
@@ -123,6 +132,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var keyMonitor: Any?
     private var appearanceObserver: AnyCancellable?
+    private var themeObserver: AnyCancellable?
+    private var opacityObserver: AnyCancellable?
+    private var reduceTransparencyObserver: AnyCancellable?
     /// Installed by the SwiftUI main scene. Calling it recreates the scene
     /// when its NSWindow was released after the user closed the last window.
     var openMainWindow: (() -> Void)?
@@ -137,11 +149,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // (both main and Settings window titlebars/forms) tracks it. SwiftUI's
         // `.preferredColorScheme` alone doesn't reliably revert the native
         // titlebar when switching a fixed theme back to "follow system" (#94).
-        applyAppearance(SettingsManager.shared.appearance.colorScheme)
+        applyAppearance(SettingsManager.shared.effectiveColorScheme)
         appearanceObserver = SettingsManager.shared.$appearance
             .map(\.colorScheme)
             .removeDuplicates()
             .sink { [weak self] scheme in self?.applyAppearance(scheme) }
+        // A chosen theme colour decides the appearance on its own, so text stays
+        // legible on it.
+        themeObserver = SettingsManager.shared.$themeColorHex
+            .removeDuplicates()
+            .sink { [weak self] _ in
+                self?.applyAppearance(SettingsManager.shared.effectiveColorScheme)
+            }
+        opacityObserver = SettingsManager.shared.$windowOpacity
+            .removeDuplicates()
+            .sink { [weak self] _ in self?.applyWindowTranslucency() }
+        // "Reduce transparency" is a system setting the user can flip while the
+        // app runs, and it outranks the window opacity slider.
+        ThemeStore.shared.reduceTransparency = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        reduceTransparencyObserver = NotificationCenter.default
+            .publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)
+            .sink { [weak self] _ in
+                ThemeStore.shared.reduceTransparency = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+                self?.applyWindowTranslucency()
+            }
         // App-internal shortcut monitoring (local monitor).
         // Global hotkeys are handled by GlobalHotKeyManager via Carbon Event Hot Key API.
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
@@ -188,6 +219,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .light: NSApp.appearance = NSAppearance(named: .aqua)
         case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
         default: NSApp.appearance = nil // follow system
+        }
+    }
+
+    /// Only the background surfaces fade, so the window itself stops being
+    /// opaque for the desktop to show through; text and controls stay crisp.
+    /// A fully solid window is left exactly as SwiftUI created it.
+    @MainActor
+    func applyWindowTranslucency() {
+        guard let window = mainWindow else { return }
+        if SettingsManager.shared.windowOpacity < 1, !ThemeStore.shared.reduceTransparency {
+            window.backgroundColor = .clear
+            window.isOpaque = false
+        } else if !window.isOpaque {
+            window.backgroundColor = .windowBackgroundColor
+            window.isOpaque = true
         }
     }
 

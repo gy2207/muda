@@ -1,50 +1,96 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 /// Design tokens: color, radius, spacing, layout metrics.
 enum Theme {
-    /// NetEase red, tuned slightly warmer for macOS.
-    static let accent = Color(red: 0.925, green: 0.286, blue: 0.286) // #EC4949
-    static let accentDeep = Color(red: 0.788, green: 0.161, blue: 0.161) // #C92929
+    /// The theme's accent, or the system accent when no theme colour is
+    /// chosen. Read through `ThemeStore` so a view repaints when the choice
+    /// changes.
+    static var accent: Color { ThemeStore.shared.palette.accent }
+
+    /// Foreground for solid accent fills, following the accent's brightness.
+    static var onAccent: Color { ThemeStore.shared.palette.onAccent }
+
+    /// How solid the window's background surfaces are. Text and controls ignore
+    /// this, so lowering it lets the desktop through without dimming content.
+    /// The system's "reduce transparency" setting overrides it.
+    static var surfaceOpacity: Double {
+        let store = ThemeStore.shared
+        return store.reduceTransparency ? 1 : store.windowOpacity
+    }
+
+    /// The window's own base surface: the theme's page colour when one is
+    /// chosen, so nothing in the app keeps a system colour of its own.
+    static var windowSurface: Color {
+        (ThemeStore.shared.palette.pageBackground ?? Platform.windowBackgroundColor)
+            .opacity(surfaceOpacity)
+    }
+
+    /// The base surface behind floating chrome — sidebar, playback bar, back
+    /// control — which takes the theme's card surface.
+    static var chromeSurface: Color {
+        (ThemeStore.shared.palette.surface ?? Platform.windowBackgroundColor)
+            .opacity(surfaceOpacity)
+    }
+
+    /// A wash of the theme's surface laid behind system glass and materials,
+    /// so translucent chrome still takes the app's base colour, fading with the
+    /// window's own opacity. `nil` when no theme colour is chosen, leaving the
+    /// system material untouched.
+    static var chromeTint: Color? {
+        ThemeStore.shared.palette.surface.map { $0.opacity(0.55 * surfaceOpacity) }
+    }
 
     /// Shared translucent surface for the iPad navigation and playback bars.
     static let barMaterial: Material = .regular
 
+    /// Page and card surfaces: the theme's colours when one is chosen, and
+    /// system semantic colors otherwise, which follow appearance and the
+    /// increased-contrast setting.
     enum LikedMusic {
         static func background(_ scheme: ColorScheme) -> Color {
+            if let color = ThemeStore.shared.palette.pageBackground {
+                return color.opacity(Theme.surfaceOpacity)
+            }
             #if os(iOS)
-            return Color(uiColor: .systemBackground)
+            return Color(uiColor: .systemGroupedBackground).opacity(Theme.surfaceOpacity)
             #else
-            return groupedBackground(scheme)
+            return Color(nsColor: .windowBackgroundColor).opacity(Theme.surfaceOpacity)
             #endif
         }
-        static func groupedBackground(_ scheme: ColorScheme) -> Color {
-            scheme == .dark ? Color(white: 0.063) : Color(red: 0.95, green: 0.95, blue: 0.965)
-        }
         static func surface(_ scheme: ColorScheme) -> Color {
-            scheme == .dark ? Color(red: 0.106, green: 0.106, blue: 0.118) : .white
+            if let color = ThemeStore.shared.palette.surface {
+                return color.opacity(Theme.surfaceOpacity)
+            }
+            #if os(iOS)
+            return Color(uiColor: .secondarySystemGroupedBackground).opacity(Theme.surfaceOpacity)
+            #else
+            return Color(nsColor: .controlBackgroundColor).opacity(Theme.surfaceOpacity)
+            #endif
         }
-        static func selection(_ scheme: ColorScheme) -> Color {
-            scheme == .dark ? Color(red: 0.18, green: 0.12, blue: 0.12) : Color(red: 0.99, green: 0.94, blue: 0.94)
+        static func accent(_ scheme: ColorScheme) -> Color { Theme.accent }
+        static var cover: Color {
+            if let color = ThemeStore.shared.palette.cover {
+                return color.opacity(Theme.surfaceOpacity)
+            }
+            #if os(iOS)
+            return Color(uiColor: .tertiarySystemFill).opacity(Theme.surfaceOpacity)
+            #else
+            return Color(nsColor: .quaternaryLabelColor).opacity(Theme.surfaceOpacity)
+            #endif
         }
-        static func accent(_ scheme: ColorScheme) -> Color {
-            scheme == .dark ? Color(red: 1, green: 0.43, blue: 0.38) : Color(red: 0.81, green: 0.19, blue: 0.16)
-        }
-        static let cover = Color(red: 0.43, green: 0.43, blue: 0.45)
     }
-
-    static let accentGradient = LinearGradient(
-        colors: [Color(red: 0.973, green: 0.357, blue: 0.357), accentDeep],
-        startPoint: .topLeading, endPoint: .bottomTrailing
-    )
 
     enum Radius {
         static let badge: CGFloat = 4
         static let small: CGFloat = 6
         static let standard: CGFloat = 8
         static let large: CGFloat = 12
-        /// Playlist and album covers, matching the home radar cards.
-        static let cover: CGFloat = 22
-        static let panel: CGFloat = 20
+        /// Playlist and album covers share the card radius.
+        static let cover: CGFloat = 12
+        static let panel: CGFloat = 16
     }
 
     /// Shared spacing rhythm. Safe-area clearance and optical corrections live
@@ -64,30 +110,24 @@ enum Theme {
         static let discoverySection: CGFloat = 32
     }
 
-    /// iOS follows Dynamic Type; desktop keeps a denser reading rhythm.
-    /// Symbol sizes and lyric typography are intentionally separate roles.
+    /// Semantic text styles on every platform, so Dynamic Type and the
+    /// accessibility text sizes apply. Symbol sizes and lyric typography are
+    /// intentionally separate roles.
     enum Typography {
-        #if os(iOS)
         static let pageTitle: Font = .largeTitle.bold()
         static let sectionTitle: Font = .title2.weight(.semibold)
         static let detailTitle: Font = .title2.bold()
         static let cardTitle: Font = .headline
         static let body: Font = .body
         static let trackTitle: Font = .body.weight(.medium)
+        #if os(iOS)
         static let secondary: Font = .subheadline
         static let caption: Font = .footnote
-        static let badge: Font = .caption2.weight(.medium)
         #else
-        static let pageTitle: Font = .system(size: 28, weight: .bold)
-        static let sectionTitle: Font = .system(size: 22, weight: .semibold)
-        static let detailTitle: Font = .system(size: 22, weight: .bold)
-        static let cardTitle: Font = .system(size: 15, weight: .semibold)
-        static let body: Font = .system(size: 13)
-        static let trackTitle: Font = .system(size: 13, weight: .medium)
-        static let secondary: Font = .system(size: 12)
-        static let caption: Font = .system(size: 11)
-        static let badge: Font = .system(size: 10, weight: .medium)
+        static let secondary: Font = .callout
+        static let caption: Font = .subheadline
         #endif
+        static let badge: Font = .caption2.weight(.medium)
     }
 
     enum Layout {
@@ -174,14 +214,15 @@ enum Theme {
     }
 }
 
-/// Motion tokens (mirrors kaset's `AppAnimation`).
+/// Motion tokens. Springs stay close to critically damped: transitions settle
+/// quickly without the overshoot that reads as decoration.
 enum AppAnimation {
     static let quick = Animation.easeOut(duration: 0.15)
     static let standard = Animation.easeInOut(duration: 0.25)
     static let smooth = Animation.easeInOut(duration: 0.35)
-    static let spring = Animation.spring(response: 0.35, dampingFraction: 0.7)
-    static let bouncy = Animation.spring(response: 0.4, dampingFraction: 0.6)
-    static let snappy = Animation.spring(response: 0.25, dampingFraction: 0.8)
+    static let spring = Animation.spring(response: 0.32, dampingFraction: 0.85)
+    static let bouncy = Animation.spring(response: 0.36, dampingFraction: 0.8)
+    static let snappy = Animation.spring(response: 0.24, dampingFraction: 0.9)
 
     static let staggerDelay = 0.04
     static let maxStaggerDelay = 0.4
@@ -227,7 +268,7 @@ private struct CompatibleGlassSurface<S: Shape>: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if reduceTransparency {
-            content.background(Platform.windowBackgroundColor, in: shape)
+            content.background(Theme.chromeSurface, in: shape)
         } else {
             nativeOrLegacy(content)
         }
@@ -236,21 +277,23 @@ private struct CompatibleGlassSurface<S: Shape>: ViewModifier {
     @ViewBuilder
     private func nativeOrLegacy(_ content: Content) -> some View {
         #if compiler(<6.2)
-        content.modifier(LegacyGlassSurface(shape: shape, interactive: interactive))
+        content.background(LegacyGlassBackground(shape: shape))
         #elseif os(macOS)
-        if #available(macOS 26.0, *) {
+        if #available(macOS 26.0, *), ThemeStore.shared.glassStyle == .liquid {
             content.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+                .background { shape.fill(Theme.chromeTint ?? .clear) }
         } else {
-            content.modifier(LegacyGlassSurface(shape: shape, interactive: interactive))
+            content.background(LegacyGlassBackground(shape: shape))
         }
         #elseif os(iOS)
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, *), ThemeStore.shared.glassStyle == .liquid {
             content.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+                .background { shape.fill(Theme.chromeTint ?? .clear) }
         } else {
-            content.modifier(LegacyGlassSurface(shape: shape, interactive: interactive))
+            content.background(LegacyGlassBackground(shape: shape))
         }
         #else
-        content.modifier(LegacyGlassSurface(shape: shape, interactive: interactive))
+        content.background(LegacyGlassBackground(shape: shape))
         #endif
     }
 }

@@ -33,7 +33,7 @@ final class IOSUpdater: NSObject, ObservableObject {
     /// Destination filename for the current download. Set on the main actor in
     /// `download(_:)` before the task starts, then read once from the download
     /// delegate queue — the download is single-flight, so this hand-off is safe.
-    nonisolated(unsafe) private var pendingDownloadFilename = "Coda.ipa"
+    nonisolated(unsafe) private var pendingDownloadFilename = "muda.ipa"
 
     func check(interactive: Bool) {
         // Keep a network update sheet from stealing input during transition UI tests.
@@ -96,7 +96,7 @@ final class IOSUpdater: NSObject, ObservableObject {
             openReleasePage(release)
             return
         }
-        pendingDownloadFilename = "Coda-\(release.version).ipa"
+        pendingDownloadFilename = "muda-\(release.version).ipa"
         phase = .downloading(0)
         Task {
             do {
@@ -236,7 +236,7 @@ struct IOSUpdaterSheet: View {
                 Image(systemName: "square.and.arrow.down.fill")
                     .font(.system(size: 40)).foregroundStyle(Theme.accent)
                 Text("下载完成").font(Theme.Typography.cardTitle)
-                Text("已保存到「文件」App ▸ 我的 iPhone ▸ Coda。用下方按钮直接导入签名工具（全能签 / ESign 等），或在「文件」里手动打开。")
+                Text("已保存到「文件」App ▸ 我的 iPhone ▸ muda。用下方按钮直接导入签名工具（全能签 / ESign 等），或在「文件」里手动打开。")
                     .font(Theme.Typography.caption).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 primaryButton("导入到签名工具") { updater.share(url) }
@@ -268,9 +268,9 @@ struct IOSUpdaterSheet: View {
     private func primaryButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(Theme.Typography.body.weight(.semibold)).foregroundStyle(.white)
+                .font(Theme.Typography.body.weight(.semibold)).foregroundStyle(Theme.onAccent)
                 .frame(maxWidth: .infinity).padding(.vertical, Theme.Spacing.control)
-                .background(Theme.accentGradient, in: Capsule())
+                .background(Theme.accent, in: Capsule())
         }
         .buttonStyle(.pressable)
     }
@@ -298,7 +298,7 @@ struct ProgressRing: View {
                 .stroke(.primary.opacity(0.12), lineWidth: 8)
             Circle()
                 .trim(from: 0, to: progress)
-                .stroke(Theme.accentGradient,
+                .stroke(Theme.accent,
                         style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.easeInOut(duration: 0.2), value: progress)

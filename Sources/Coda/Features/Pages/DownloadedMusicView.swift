@@ -213,10 +213,10 @@ struct DownloadedMusicView: View {
                 .font(Theme.Typography.body.weight(.semibold))
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.onAccent)
                 .padding(.horizontal, Theme.Spacing.component)
                 .padding(.vertical, Theme.Spacing.small)
-                .background(Theme.accentGradient, in: Capsule())
+                .background(Theme.accent, in: Capsule())
         }
         .buttonStyle(.pressable)
         .disabled(tracks.isEmpty)

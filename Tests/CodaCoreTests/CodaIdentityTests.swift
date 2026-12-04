@@ -5,10 +5,10 @@ import Testing
 @Suite("Coda product isolation")
 struct CodaIdentityTests {
     @Test func releasesAndDevelopmentHaveSeparateNamespaces() {
-        #expect(CodaIdentity.namespace(for: "wow.caicai.coda") == "wow.caicai.coda")
-        #expect(CodaIdentity.namespace(for: "wow.caicai.coda.dev") == "wow.caicai.coda.dev")
-        #expect(CodaIdentity.namespace(for: "sb.moe.kumone.dev") == "wow.caicai.coda")
-        #expect(CodaIdentity.namespace(for: nil) == "wow.caicai.coda")
+        #expect(CodaIdentity.namespace(for: "com.guoyu.muda") == "com.guoyu.muda")
+        #expect(CodaIdentity.namespace(for: "com.guoyu.muda.dev") == "com.guoyu.muda.dev")
+        #expect(CodaIdentity.namespace(for: "sb.moe.kumone.dev") == "com.guoyu.muda")
+        #expect(CodaIdentity.namespace(for: nil) == "com.guoyu.muda")
         #expect(CodaPaths.applicationSupport.lastPathComponent == CodaIdentity.namespace)
         #expect(CodaPaths.imageCache.path.contains(CodaIdentity.namespace + "/images"))
     }

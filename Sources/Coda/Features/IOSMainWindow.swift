@@ -809,7 +809,7 @@ public struct IOSMainWindow: View {
     /// The app's intended scheme, read on this ancestor so the search-active
     /// tab environment can't invert it (#31).
     private var resolvedColorScheme: ColorScheme {
-        settings.appearance.colorScheme ?? systemColorScheme
+        settings.effectiveColorScheme ?? systemColorScheme
     }
 
     @State private var selectedTab: IOSTab = .home
@@ -836,7 +836,7 @@ public struct IOSMainWindow: View {
             .environmentObject(toasts)
             .environmentObject(artworkStore)
             .tint(Theme.accent)
-            .preferredColorScheme(settings.appearance.colorScheme)
+            .preferredColorScheme(settings.effectiveColorScheme)
             .environment(\.openLogin, { showLogin = true })
             .environment(\.openDestination, openDestination)
             .modifier(PlaybackLifecycle())
@@ -943,7 +943,7 @@ public struct IOSMainWindow: View {
                         .environmentObject(toasts)
                         .environmentObject(artworkStore)
                         .tint(Theme.accent)
-                        .preferredColorScheme(settings.appearance.colorScheme)
+                        .preferredColorScheme(settings.effectiveColorScheme)
                         .environment(\.openLogin, { showLogin = true })
                         .environment(\.openDestination, openDestination)
                         // iPadOS 16 does not keep scenePhase current inside a

@@ -37,9 +37,9 @@ let cltTestingLinkerSettings: [LinkerSetting] = cltHasTesting
 let package = Package(
     name: "Coda",
     defaultLocalization: "zh-Hans",
-    platforms: [.macOS("15.0"), .iOS("16.0")],
+    platforms: [.macOS("15.0"), .iOS("17.0")],
     products: [
-        .executable(name: "Coda", targets: ["CodaLauncher"]),
+        .executable(name: "muda", targets: ["CodaLauncher"]),
         .library(name: "CodaCore", targets: ["CodaCore"]),
     ],
     dependencies: [

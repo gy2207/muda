@@ -17,7 +17,7 @@ fi
 source "$ROOT/Scripts/app-identity.sh"
 export CODA_BUILD_BUNDLE_ID="$DEV_BUNDLE_ID"
 bash "$ROOT/Scripts/build-app.sh" "${1:-debug}"
-python3 - "$ROOT" "$IDENTITY" "$DEV_BUNDLE_ID" <<'PY'
+python3 - "$ROOT" "$IDENTITY" "$DEV_BUNDLE_ID" "$APP_NAME" <<'PY'
 import hashlib
 import os
 import plistlib
@@ -28,10 +28,10 @@ import sys
 import tempfile
 import time
 
-root, identity, bundle_id = sys.argv[1:]
-source = root + '/.build/app/Coda.app'
-destination = '/Applications/Coda Dev.app'
-process_pattern = '^/Applications/Coda Dev.app/Contents/MacOS/Coda$'
+root, identity, bundle_id, app_name = sys.argv[1:]
+source = root + '/.build/app/' + app_name + '.app'
+destination = '/Applications/' + app_name + ' Dev.app'
+process_pattern = '^/Applications/' + app_name + ' Dev.app/Contents/MacOS/' + app_name + '$'
 
 def run(*args, **kwargs):
     return subprocess.run(args, check=True, **kwargs)
@@ -42,8 +42,8 @@ def running():
 def executable_hash(bundle):
     # Re-signing changes the Mach-O signature, so compare unsigned copies.
     with tempfile.TemporaryDirectory() as temporary:
-        binary = temporary + '/Coda'
-        shutil.copy2(bundle + '/Contents/MacOS/Coda', binary)
+        binary = temporary + '/' + app_name
+        shutil.copy2(bundle + '/Contents/MacOS/' + app_name, binary)
         run('codesign', '--remove-signature', binary)
         with open(binary, 'rb') as stream:
             return hashlib.sha256(normalize_linkedit(bytearray(stream.read()))).hexdigest()
@@ -74,14 +74,14 @@ def normalize_linkedit(data):
     return bytes(data)
 
 with tempfile.TemporaryDirectory(prefix='.coda-dev-', dir='/Applications') as temporary:
-    staged = temporary + '/Coda Dev.app'
+    staged = temporary + '/' + app_name + ' Dev.app'
     backup = temporary + '/previous.app'
     shutil.copytree(source, staged, symlinks=True)
     plist = staged + '/Contents/Info.plist'
     with open(plist, 'rb') as stream:
         info = plistlib.load(stream)
-    info.update(CFBundleIdentifier=bundle_id, CFBundleName='Coda Dev',
-                CFBundleDisplayName='Coda Dev')
+    info.update(CFBundleIdentifier=bundle_id, CFBundleName=app_name + ' Dev',
+                CFBundleDisplayName=app_name + ' Dev')
     with open(plist, 'wb') as stream:
         plistlib.dump(info, stream)
     run('codesign', '--force', '--deep', '--sign', identity, staged)
@@ -121,6 +121,6 @@ with tempfile.TemporaryDirectory(prefix='.coda-dev-', dir='/Applications') as te
         raise
     if was_running:
         run('open', destination)
-    print('Installed Coda Dev; identifier, certificate signature and executable verified.')
+    print('Installed ' + app_name + ' Dev; identifier, certificate signature and executable verified.')
     print(requirement.strip())
 PY

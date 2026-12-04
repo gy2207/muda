@@ -15,6 +15,10 @@ struct LyricText: View {
     var color: Color = .primary
     var alignment: NSTextAlignment = .left
     var rounded: Bool = false
+    /// PostScript name of a face to set the plain line in, instead of the
+    /// system font. The ruby and karaoke paths draw with Core Text and keep
+    /// the system face.
+    var fontName: String?
     /// Per-character opacity for the karaoke wipe, when there is one.
     var alphas: [Double]?
     /// Typeset plain lines with Core Text, matching the karaoke overlay's wrapping.
@@ -90,7 +94,8 @@ struct LyricText: View {
             .accessibilityRepresentation { Text(line.text.isEmpty ? "♪" : line.text) }
         } else {
             Text(line.text.isEmpty ? "♪" : line.text)
-                .font(.system(size: size, weight: weight, design: rounded ? .rounded : .default))
+                .font(fontName.map { Font.custom($0, fixedSize: size) }
+                    ?? .system(size: size, weight: weight, design: rounded ? .rounded : .default))
                 .foregroundStyle(color)
         }
     }

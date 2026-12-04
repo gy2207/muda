@@ -8,8 +8,8 @@ struct ArtworkColors: Equatable {
     var secondary: Color
 
     static let fallback = ArtworkColors(
-        primary: Color(red: 0.16, green: 0.16, blue: 0.20),
-        secondary: Color(red: 0.09, green: 0.09, blue: 0.12)
+        primary: Color(white: 0.14),
+        secondary: Color(white: 0.09)
     )
 }
 
@@ -100,14 +100,15 @@ enum ArtworkPalette {
         }
         var hue = atan2(sinSum, cosSum) / (2 * .pi)
         if hue < 0 { hue += 1 }
-        let saturation = min(satSum / weightSum * 1.15, 0.72)
+        // Artwork only tints the room: hue survives, saturation stays low.
+        let saturation = min(satSum / weightSum * 0.6, 0.30)
         let brightness = brightSum / weightSum
 
         let primary = Color(hue: hue, saturation: saturation,
-                            brightness: min(max(brightness, 0.32), 0.5))
+                            brightness: min(max(brightness, 0.30), 0.42))
         let secondary = Color(hue: (hue + 0.06).truncatingRemainder(dividingBy: 1),
-                              saturation: min(saturation * 1.1, 0.8),
-                              brightness: min(max(brightness * 0.5, 0.12), 0.26))
+                              saturation: min(saturation * 0.9, 0.24),
+                              brightness: min(max(brightness * 0.5, 0.10), 0.20))
         return ArtworkColors(primary: primary, secondary: secondary)
     }
 }

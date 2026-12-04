@@ -18,7 +18,7 @@ struct ListeningModeTile: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.panel)
-        let iconTint = isSelected ? Color.white : Theme.LikedMusic.accent(colorScheme)
+        let iconTint = isSelected ? Theme.onAccent : Theme.LikedMusic.accent(colorScheme)
 
         Button(action: action) {
             Color.clear
@@ -41,7 +41,7 @@ struct ListeningModeTile: View {
 
                         Text(title)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(isSelected ? Color.white : .primary)
+                            .foregroundStyle(isSelected ? Theme.onAccent : .primary)
                             .multilineTextAlignment(.center)
                             .lineLimit(2)
                     }
@@ -51,8 +51,7 @@ struct ListeningModeTile: View {
                 .contentShape(shape)
         }
         #if os(macOS)
-        .buttonStyle(InteractiveCardStyle(hoverScale: reduceMotion ? 1 : 1.025,
-                                         pressScale: reduceMotion ? 1 : 0.98))
+        .buttonStyle(.interactiveCard)
         #else
         .buttonStyle(PressableButtonStyle(pressScale: 1))
         .hoverEffect(reduceMotion ? .highlight : .lift)
@@ -68,9 +67,9 @@ struct ListeningModeTile: View {
     @ViewBuilder
     private func background(_ shape: RoundedRectangle) -> some View {
         #if os(iOS)
-        shape.fill(isSelected ? Theme.accentDeep : Color(uiColor: .secondarySystemBackground))
+        shape.fill(isSelected ? Theme.accent : Theme.LikedMusic.surface(colorScheme))
         #else
-        shape.fill(isSelected ? Theme.accentDeep : Theme.LikedMusic.surface(colorScheme))
+        shape.fill(isSelected ? Theme.accent : Theme.LikedMusic.surface(colorScheme))
             .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
         #endif
     }

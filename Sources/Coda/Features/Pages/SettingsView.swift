@@ -39,6 +39,43 @@ struct SettingsView: View {
         Form {
             Group {
                 MusicAccountsSection(presentation: accountsPresentation)
+
+                Section("主题") {
+                    ColorSwatchRow(title: "主题色", hex: $settings.themeColorHex, presets: ColorPreset.theme)
+                    Toggle("强调色自适应", isOn: $settings.accentFollowsTheme)
+                    ColorSwatchRow(title: "强调色", hex: $settings.accentColorHex, presets: ColorPreset.accent)
+                        .disabled(settings.accentFollowsTheme)
+                    Picker("窗口材质", selection: $settings.glassStyle) {
+                        ForEach(CodaGlassStyle.allCases) { style in
+                            Text(style.displayName).tag(style.rawValue)
+                        }
+                    }
+                    #if os(macOS)
+                    HStack {
+                        Text("窗口透明度")
+                        Slider(value: $settings.windowOpacity,
+                               in: SettingsManager.windowOpacityRange, step: 0.05)
+                        Text("\(Int(settings.windowOpacity * 100))%")
+                            .font(Theme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .frame(width: 40, alignment: .trailing)
+                    }
+                    #endif
+                    Text("主题色决定整个界面的底色——页面、侧栏、卡片、播放条与浮层；文字会自动改用深色或浅色以保证可读，不选则跟随系统。")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                    Text("强调色只用于强调性文字、按钮与图标：选中项、链接、当前页签与角标；正文与次要文字保持中性色。")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                    Text("强调色自适应会按主题色生成同色相、对比足够的强调色；关闭后可单独指定强调色。")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                    Text("窗口透明度决定界面自身底色的不透明度：越低越接近整窗一块玻璃，桌面会透过玻璃透出来；文字与控件始终保持清晰。系统开启「减少透明度」时窗口保持不透明。")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 #if os(macOS)
 
                 AutoMixSettingsSection()
@@ -76,6 +113,7 @@ struct SettingsView: View {
                     Toggle("桌面歌词", isOn: $settings.showDesktopLyrics)
                     if settings.showDesktopLyrics {
                         Toggle("桌面歌词水平居中", isOn: $settings.desktopLyricsCentered)
+                        DesktopLyricsAppearanceRows()
                     }
                     Text("在屏幕上悬浮显示当前歌词，可拖动调整位置")
                         .font(Theme.Typography.caption)
