@@ -447,23 +447,6 @@ enum DesktopLyricsAlignment: String, CaseIterable, Identifiable {
     }
 }
 
-/// Light colours that stay legible on the capsule's dark backdrop.
-struct DesktopLyricsColorPreset: Identifiable {
-    let name: String
-    let hex: String
-    var id: String { hex }
-
-    static let all: [DesktopLyricsColorPreset] = [
-        .init(name: "纯白", hex: "FFFFFF"),
-        .init(name: "暖白", hex: "FFF3DC"),
-        .init(name: "浅黄", hex: "FFE08A"),
-        .init(name: "浅绿", hex: "BDEFC8"),
-        .init(name: "浅青", hex: "AEE6E6"),
-        .init(name: "浅蓝", hex: "B5D4FF"),
-        .init(name: "浅粉", hex: "FFC9D6"),
-    ]
-}
-
 extension Color {
     init?(desktopLyricsHex hex: String) {
         var digits = hex
@@ -483,41 +466,6 @@ extension Color {
         let channel = { (component: CGFloat) in Int((component * 255).rounded()) }
         return String(format: "%02X%02X%02X",
                       channel(color.redComponent), channel(color.greenComponent), channel(color.blueComponent))
-    }
-}
-
-/// A row of colour swatches with a free colour picker. A `followColor` adds a
-/// first, dashed swatch that clears the stored value, so the colour follows the
-/// lyric colour instead of one of its own.
-private struct DesktopLyricsColorRow: View {
-    let title: String
-    @Binding var hex: String
-    let followColor: Color?
-
-    var body: some View {
-        HStack(spacing: Theme.Spacing.small) {
-            Text(title)
-            Spacer()
-            if let followColor {
-                ColorSwatchButton(color: followColor, isSelected: hex.isEmpty, isDashed: true) { hex = "" }
-                    .accessibilityLabel("跟随歌词颜色")
-            }
-            ForEach(DesktopLyricsColorPreset.all) { preset in
-                ColorSwatchButton(
-                    color: Color(desktopLyricsHex: preset.hex) ?? .white, isSelected: hex == preset.hex
-                ) { hex = preset.hex }
-                    .accessibilityLabel(preset.name)
-            }
-            ColorPicker("", selection: colorBinding, supportsOpacity: false)
-                .labelsHidden()
-        }
-    }
-
-    private var colorBinding: Binding<Color> {
-        Binding(
-            get: { Color(desktopLyricsHex: hex) ?? followColor ?? .white },
-            set: { if let value = $0.desktopLyricsHex { hex = value } }
-        )
     }
 }
 
@@ -545,12 +493,13 @@ struct DesktopLyricsAppearanceRows: View {
         Toggle("显示边框", isOn: $settings.desktopLyricsShowsFrame)
         Toggle("卡拉OK着色", isOn: $settings.desktopLyricsKaraoke)
         if settings.desktopLyricsKaraoke {
-            DesktopLyricsColorRow(
-                title: "已唱", hex: $settings.desktopLyricsSungColorHex, followColor: lyricColor
+            ColorSwatchRow(
+                title: "已唱", hex: $settings.desktopLyricsSungColorHex, presets: ColorPreset.theme,
+                slot: .lyricsSung, fallbackColor: lyricColor
             )
-            DesktopLyricsColorRow(
-                title: "未唱", hex: $settings.desktopLyricsUnsungColorHex,
-                followColor: lyricColor.opacity(0.45)
+            ColorSwatchRow(
+                title: "未唱", hex: $settings.desktopLyricsUnsungColorHex, presets: ColorPreset.theme,
+                slot: .lyricsUnsung, fallbackColor: lyricColor.opacity(0.45)
             )
         }
         Text("边框限定歌词的最大宽度，对齐以它为基准。未锁定时可直接拖动左右两侧的握把调整宽度；锁定后需点右上角的解锁按钮才能再移动或调整。")
@@ -566,7 +515,8 @@ struct DesktopLyricsAppearanceRows: View {
                 .monospacedDigit()
                 .frame(width: 28, alignment: .trailing)
         }
-        DesktopLyricsColorRow(title: "颜色", hex: $settings.desktopLyricsColorHex, followColor: nil)
+        ColorSwatchRow(title: "颜色", hex: $settings.desktopLyricsColorHex, presets: ColorPreset.theme,
+                       slot: .lyrics, fallbackColor: .white)
     }
 
     private var lyricColor: Color {
@@ -681,7 +631,7 @@ private struct DesktopLyricsBox: View {
     }
 
     private func karaokeText(_ line: LyricLine, at time: TimeInterval) -> AttributedString {
-        let reveal = reveal(for: line, at: time)
+        let reveal = LyricLineReveal.progress(for: line, in: player.lyrics?.lines ?? [], at: time)
         var result = AttributedString()
         for (index, character) in line.text.enumerated() {
             var piece = AttributedString(String(character))
@@ -705,38 +655,6 @@ private struct DesktopLyricsBox: View {
             blue: mix(from.blueComponent, to.blueComponent),
             opacity: mix(from.alphaComponent, to.alphaComponent)
         )
-    }
-
-    /// One 0…1 value per character: how far the sweep has passed it.
-    private func reveal(for line: LyricLine, at time: TimeInterval) -> [Double] {
-        if let words = line.words, !words.isEmpty {
-            let syllables = words.map {
-                LyricSyllable(text: $0.text, startTime: $0.start, endTime: $0.end)
-            }
-            var values = TimedLyricTextBuilder.attributes(from: syllables).map {
-                LyricHighlightRevealProgress.progress(
-                    playbackTime: time, timing: $0, detectionMode: .character, durationThreshold: 0.95
-                )
-            }
-            let joined = words.map(\.text).joined()
-            if joined.count != line.text.count {
-                let leading = joined.count - joined.drop(while: \.isWhitespace).count
-                values = Array(values.dropFirst(leading).prefix(line.text.count))
-            }
-            return values
-        }
-        // Only line-level timing exists, so sweep the line over the time it
-        // stays up.
-        let span = min(max((nextLineTime(after: line) ?? line.time + 4) - line.time, 0.6), 8)
-        let played = min(max((time - line.time) / span, 0), 1) * Double(line.text.count)
-        return (0..<line.text.count).map { min(max(played - Double($0), 0), 1) }
-    }
-
-    private func nextLineTime(after line: LyricLine) -> TimeInterval? {
-        guard let lyrics = player.lyrics,
-              let index = lyrics.lines.firstIndex(where: { $0.id == line.id }) else { return nil }
-        let next = lyrics.lines.index(after: index)
-        return next < lyrics.lines.endIndex ? lyrics.lines[next].time : nil
     }
 
     private func secondaryText(_ text: String, _ size: CGFloat) -> some View {

@@ -156,29 +156,14 @@ struct ColorPreset: Identifiable, Hashable {
     /// play button, selection and badges.
     static let defaultAccent = ColorPreset(name: "网易云红", hex: "FC3C49")
 
-    /// Theme colours span light and dark so the automatic text colour has
-    /// something to adapt to.
+    /// The classic colours every colour setting offers, light and dark so the
+    /// automatic text colour has something to adapt to. Anything else comes
+    /// from the picker and can be saved into the user's own colours.
     static let theme: [ColorPreset] = [
-        .init(name: "雾蓝", hex: "BFD4EA"),
-        .init(name: "薄荷", hex: "BFE3D0"),
-        .init(name: "暖杏", hex: "F0D9BF"),
-        .init(name: "樱粉", hex: "F2C9D2"),
-        .init(name: "淡紫", hex: "D2C9EC"),
-        .init(name: "墨蓝", hex: "1F2A44"),
-        .init(name: "深林", hex: "1E3A2F"),
-        .init(name: "炭灰", hex: "2A2C2E"),
-    ]
-
-    /// Accents for when one is chosen rather than generated: saturated enough
-    /// to read as an accent at icon size on both appearances.
-    static let accent: [ColorPreset] = [
-        defaultAccent,
-        .init(name: "蓝", hex: "0A84FF"),
-        .init(name: "靛", hex: "5E5CE6"),
-        .init(name: "紫", hex: "BF5AF2"),
-        .init(name: "粉", hex: "FF375F"),
-        .init(name: "橙", hex: "FF9F0A"),
-        .init(name: "绿", hex: "30D158"),
+        .init(name: "白", hex: "FFFFFF"),
+        .init(name: "黑", hex: "000000"),
+        .init(name: "浅红", hex: "F7B2B2"),
+        .init(name: "浅蓝", hex: "B7D3F2"),
     ]
 }
 

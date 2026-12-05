@@ -6,7 +6,6 @@ import CoreGraphics
 
 struct QishuiHomeView: View {
     @EnvironmentObject private var account: AccountStore
-    @Environment(\.colorScheme) private var colorScheme
     @StateObject private var scenes = PanelResource<[QishuiListeningScene]>([])
     @StateObject private var charts = HomeViewModel.qishui
     @ObservedObject private var discovery = HomeDiscoveryModel.shared
@@ -26,7 +25,6 @@ struct QishuiHomeView: View {
             .pageHeaderTopPadding(layout.contentInset)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Theme.LikedMusic.background(colorScheme))
         .appRootNavigationTitle(String(localized: "推荐"))
         #if os(macOS)
         .task {

@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var settings: SettingsManager
     @EnvironmentObject private var account: AccountStore
+    @Environment(\.closeSettings) private var closeSettings
     @StateObject private var accountsPresentation = MusicAccountsPresentation()
     @Environment(\.openDestination) private var openDestination
     @StateObject private var storageModel = StorageSpaceModel()
@@ -33,6 +34,14 @@ struct SettingsView: View {
     var body: some View {
         settingsForm
             .accessibilityIdentifier("settingsForm")
+            #if os(macOS)
+            .safeAreaInset(edge: .top, alignment: .leading, spacing: 12) {
+                if let closeSettings {
+                    DesktopFloatingBackButton(action: closeSettings)
+                        .padding(.leading, 20)
+                }
+            }
+            #endif
     }
 
     private var settingsForm: some View {
@@ -41,9 +50,11 @@ struct SettingsView: View {
                 MusicAccountsSection(presentation: accountsPresentation)
 
                 Section("主题") {
-                    ColorSwatchRow(title: "主题色", hex: $settings.themeColorHex, presets: ColorPreset.theme)
+                    ColorSwatchRow(title: "主题色", hex: $settings.themeColorHex, presets: ColorPreset.theme,
+                                   slot: .theme)
                     Toggle("强调色自适应", isOn: $settings.accentFollowsTheme)
-                    ColorSwatchRow(title: "强调色", hex: $settings.accentColorHex, presets: ColorPreset.accent)
+                    ColorSwatchRow(title: "强调色", hex: $settings.accentColorHex, presets: ColorPreset.theme,
+                                   slot: .accent, fallbackColor: ThemePalette.systemAccent)
                         .disabled(settings.accentFollowsTheme)
                     Picker("窗口材质", selection: $settings.glassStyle) {
                         ForEach(CodaGlassStyle.allCases) { style in
@@ -52,7 +63,7 @@ struct SettingsView: View {
                     }
                     #if os(macOS)
                     HStack {
-                        Text("窗口透明度")
+                        Text("窗口不透明度")
                         Slider(value: $settings.windowOpacity,
                                in: SettingsManager.windowOpacityRange, step: 0.05)
                         Text("\(Int(settings.windowOpacity * 100))%")
@@ -71,7 +82,10 @@ struct SettingsView: View {
                     Text("强调色自适应会按主题色生成同色相、对比足够的强调色；关闭后可单独指定强调色。")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(.secondary)
-                    Text("窗口透明度决定界面自身底色的不透明度：越低越接近整窗一块玻璃，桌面会透过玻璃透出来；文字与控件始终保持清晰。系统开启「减少透明度」时窗口保持不透明。")
+                    Text("用调色盘选好颜色后，点右侧的「+」可存入我的主题色，右键已保存的色块即可删除；每一项颜色各自保存，互不影响。")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                    Text("窗口不透明度决定界面自身底色的不透明度：越低越接近整窗一块玻璃，桌面会透过玻璃透出来；文字与控件始终保持清晰。系统开启「减少透明度」时窗口保持不透明。")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -110,6 +124,27 @@ struct SettingsView: View {
 
                 #if os(macOS)
                 Section("外观") {
+                    Toggle("菜单栏图标", isOn: $settings.showMenuBarItem)
+                    if settings.showMenuBarItem {
+                        Toggle("仅显示图标", isOn: $settings.menuBarItemShowsOnlyIcon)
+                        Toggle("显示歌词", isOn: $settings.menuBarItemShowsLyrics)
+                            .disabled(settings.menuBarItemShowsOnlyIcon)
+                        Toggle("卡拉OK 着色", isOn: $settings.menuBarItemShowsKaraoke)
+                            .disabled(settings.menuBarItemShowsOnlyIcon || !settings.menuBarItemShowsLyrics)
+                        HStack {
+                            Text("菜单栏宽度")
+                            Slider(value: $settings.menuBarItemWidth,
+                                   in: SettingsManager.menuBarItemWidthRange, step: 10)
+                            Text("\(Int(settings.menuBarItemWidth)) pt")
+                                .font(Theme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                                .frame(width: 56, alignment: .trailing)
+                        }
+                        Text("在菜单栏显示图标，图标在右侧；关闭「仅显示图标」后，图标左侧显示当前歌词或歌曲名。宽度是歌词的上限：显示歌词时固定为该宽度，歌词长短变化时菜单栏不再伸缩，放不下的内容会滚动显示；只显示歌名或图标时按内容自适应，不超过该宽度。卡拉OK 着色按演唱进度给歌词逐字上色。")
+                            .font(Theme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                    }
                     Toggle("桌面歌词", isOn: $settings.showDesktopLyrics)
                     if settings.showDesktopLyrics {
                         Toggle("桌面歌词水平居中", isOn: $settings.desktopLyricsCentered)

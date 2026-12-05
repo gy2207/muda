@@ -15,7 +15,6 @@ extension EnvironmentValues {
 struct MusicLibraryTrackLayout: DynamicProperty {
     var phoneLayout = PhonePageLayout()
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.musicLibraryContentWidth) private var contentWidth
 
     var usesPanel: Bool { true }
@@ -30,7 +29,6 @@ struct MusicLibraryTrackLayout: DynamicProperty {
     static let dividedColumnSpacing = Theme.Layout.dividedColumnSpacing
     /// Balance the visible duration and rank labels, whose text has unequal side bearings.
     static let columnSeparatorOpticalOffset: CGFloat = 6
-    var background: Color { usesPanel ? Theme.LikedMusic.background(colorScheme) : Theme.windowSurface }
 }
 
 /// Shared thin rule for library headers and the text area of song rows.

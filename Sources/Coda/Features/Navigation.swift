@@ -4,10 +4,19 @@ import SwiftUI
 extension Notification.Name {
     static let showDownloadedMusic = Notification.Name("Coda.showDownloadedMusic")
     static let showSettings = Notification.Name("Coda.showSettings")
+    static let closeSettings = Notification.Name("Coda.closeSettings")
 }
 
 private struct OpenLoginKey: EnvironmentKey {
     static let defaultValue: () -> Void = {}
+}
+
+private struct CloseSettingsKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
+private struct SidebarCollapsedKey: EnvironmentKey {
+    static let defaultValue = false
 }
 
 private struct PopDestinationKey: EnvironmentKey {
@@ -22,6 +31,18 @@ extension EnvironmentValues {
     var popDestination: (() -> Void)? {
         get { self[PopDestinationKey.self] }
         set { self[PopDestinationKey.self] = newValue }
+    }
+
+    var closeSettings: (() -> Void)? {
+        get { self[CloseSettingsKey.self] }
+        set { self[CloseSettingsKey.self] = newValue }
+    }
+
+    /// Whether the desktop sidebar is folded away, so pushed pages leave room
+    /// for the control that brings it back.
+    var sidebarCollapsed: Bool {
+        get { self[SidebarCollapsedKey.self] }
+        set { self[SidebarCollapsedKey.self] = newValue }
     }
 
     var openLogin: () -> Void {
@@ -146,6 +167,7 @@ extension Array where Element == Destination {
 /// Registers all shared navigation destinations on a stack.
 struct DestinationsModifier: ViewModifier {
     @Environment(\.compactWindowLayout) private var compactWindowLayout
+    @Environment(\.sidebarCollapsed) private var sidebarCollapsed
     @EnvironmentObject private var account: AccountStore
     #if os(iOS)
     @Environment(\.sceneScrollPage) private var scrollPage
@@ -193,7 +215,7 @@ struct DestinationsModifier: ViewModifier {
             .navigationBarBackButtonHidden(true)
             .safeAreaInset(edge: .top, alignment: .leading, spacing: 12) {
                 DesktopDestinationBackButton()
-                    .padding(.leading, 20)
+                    .padding(.leading, sidebarCollapsed ? 64 : 20)
             }
             .desktopContentClearance()
         #endif
@@ -398,6 +420,7 @@ private struct IPadDestinationBackButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .noFocusRing()
         .foregroundStyle(Theme.accent)
         .modifier(IPadFloatingSurface())
         .accessibilityLabel("返回")
@@ -504,20 +527,49 @@ struct DesktopFloatingSurface: ViewModifier {
     }
 }
 
-private struct DesktopDestinationBackButton: View {
-    @Environment(\.dismiss) private var dismiss
+/// The floating back control pushed pages and the settings page share.
+struct DesktopFloatingBackButton: View {
+    let action: () -> Void
 
     var body: some View {
-        Button { dismiss() } label: {
+        Button(action: action) {
             Image(systemName: "chevron.backward")
                 .font(.body.weight(.semibold))
                 .frame(width: 36, height: 36)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .noFocusRing()
         .foregroundStyle(Theme.accent)
         .modifier(DesktopFloatingSurface())
         .accessibilityLabel("返回")
+    }
+}
+
+/// Brings the folded-away sidebar back, from the content column's own corner.
+struct DesktopSidebarExpandButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "sidebar.left")
+                .font(.body.weight(.semibold))
+                .frame(width: 36, height: 36)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .noFocusRing()
+        .foregroundStyle(Theme.accent)
+        .modifier(DesktopFloatingSurface())
+        .accessibilityLabel("展开侧栏")
+    }
+}
+
+private struct DesktopDestinationBackButton: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        DesktopFloatingBackButton { dismiss() }
     }
 }
 #endif

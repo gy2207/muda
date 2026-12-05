@@ -232,7 +232,6 @@ private struct StandardHomeView: View {
     private var phoneLayout = PhonePageLayout()
     @ObservedObject private var albumPages = HomeViewModel.shared.albumPages
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var account: AccountStore
     private let player = PlayerService.shared
     @Environment(\.openDestination) private var openDestination
@@ -282,7 +281,6 @@ private struct StandardHomeView: View {
             homeBody
         }
         .loadingCrossfade(model.loadingModules)
-        .background(Theme.LikedMusic.background(colorScheme))
         .appRootNavigationTitle(String(localized: "推荐"))
         .task(id: likedCoverContext) {
             await loadLikedCovers(context: likedCoverContext)

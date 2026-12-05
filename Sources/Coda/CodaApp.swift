@@ -142,6 +142,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// interceptor hides (orders out) the window instead of destroying the
     /// single-instance `Window` scene, so we can always bring it back here.
     weak var mainWindow: NSWindow?
+    /// Kept in sync by the main window: the settings page is the visible section.
+    var isShowingSettings = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.shared = self
@@ -178,6 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             Self.interceptKeyEvent(event)
         }
+        MenuBarItemController.shared.start()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -206,10 +209,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Outside recording, unmodified Esc closes the immersive playback page.
         if event.keyCode == 53,
-           event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
-           PlayerService.shared.showNowPlaying {
-            PlayerService.shared.showNowPlaying = false
-            return nil
+           event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty {
+            if PlayerService.shared.showNowPlaying {
+                PlayerService.shared.showNowPlaying = false
+                return nil
+            }
+            // Settings replaces the page it was opened from, so Esc goes back
+            // there. Panels, sheets and text editing keep their own Esc.
+            if let delegate = Self.shared, delegate.isShowingSettings,
+               event.window === delegate.mainWindow,
+               event.window?.attachedSheet == nil,
+               !(event.window?.firstResponder is NSTextView) {
+                NotificationCenter.default.post(name: .closeSettings, object: nil)
+                return nil
+            }
         }
         return ShortcutManager.shared.handleKeyEvent(event) ? nil : event
     }

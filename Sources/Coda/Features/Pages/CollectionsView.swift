@@ -90,7 +90,6 @@ struct CollectionsView: View {
         }
         .loadingCrossfade(isLoading && account.likedAlbums.isEmpty && account.likedArtists.isEmpty)
         .contentCrossfade(on: tab)
-        .background(trackLayout.background)
         .musicLibraryNavigationTitle(String(localized: "我的收藏"), enabled: trackLayout.usesPanel)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

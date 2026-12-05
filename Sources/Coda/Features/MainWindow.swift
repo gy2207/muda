@@ -52,6 +52,16 @@ struct MainWindow: View {
     @State private var localPath: [Destination] = []
     @State private var showLogin = false
     @State private var mainColumnGeometry = MainColumnGeometry()
+    /// Where settings was opened from, so going back returns to that page.
+    @State private var settingsReturn: SettingsReturn?
+    #if os(macOS)
+    @State private var sidebarCollapsed = false
+    #endif
+
+    private struct SettingsReturn {
+        let selection: SidebarItem
+        let path: [Destination]
+    }
 
     init(path: Binding<[Destination]>? = nil) {
         externalPath = path
@@ -77,9 +87,22 @@ struct MainWindow: View {
     }
 
     private func selectSidebarItem(_ item: SidebarItem) {
+        if item == .settings {
+            // Entering settings replaces the page; remember it so the page's
+            // back control can return there.
+            if selection != .settings { settingsReturn = SettingsReturn(selection: selection, path: path) }
+        } else {
+            settingsReturn = nil
+        }
         compactLibraryVisible = false
         path = []
         selection = item
+    }
+
+    private func closeSettings() {
+        guard selection == .settings, let previous = settingsReturn else { return }
+        // `onChange(of: selection)` puts the pushed history back.
+        selection = previous.selection
     }
 
     private func navigate(to destination: Destination) {
@@ -149,6 +172,10 @@ struct MainWindow: View {
             // resize-stabilizing frame must receive that full height as well;
             // otherwise its clip cuts off the child's safe-area extension.
             .ignoresSafeArea(.container, edges: compactWindowLayout ? [] : .top)
+            // The window's one page surface, behind every layout. Pages must not
+            // repaint it: two translucent layers stack, and the canvas ends up
+            // darker than the pages that leave it to the window.
+            .background(Theme.LikedMusic.background(colorScheme).ignoresSafeArea())
             #endif
         }
         #if os(iOS)
@@ -190,6 +217,9 @@ struct MainWindow: View {
             player.showNowPlaying = false
             selectSidebarItem(.settings)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .closeSettings)) { _ in
+            closeSettings()
+        }
         #if os(macOS)
         .environmentObject(artworkStore)
         #endif
@@ -208,6 +238,7 @@ struct MainWindow: View {
         }
         .onChange(of: account.sessionRevision) { _ in
             path = []
+            settingsReturn = nil
             if selection != .settings { selection = .home }
         }
         .onChange(of: settings.showDesktopLyrics) { _ in
@@ -380,7 +411,7 @@ struct MainWindow: View {
         GeometryReader { viewport in
             // Match the iPad's floating sidebar before falling back to phone navigation.
             let sidebarWidth = min(Theme.Layout.sidebarWidth, max(180, viewport.size.width * 0.32))
-            let leadingClearance = sidebarWidth + 20
+            let leadingClearance = sidebarCollapsed ? 0 : sidebarWidth + 20
             let layout = MainColumnGeometry.Layout(frame: CGRect(
                 x: leadingClearance, y: 0,
                 width: max(0, viewport.size.width - leadingClearance),
@@ -402,17 +433,31 @@ struct MainWindow: View {
                             .ignoresSafeArea()
                         }
                     }
-                SidebarView(selection: sidebarSelection, onSearchSelected: {
-                    path = []
-                    sidebarSearchFocusRequested = true
-                })
-                    .frame(width: sidebarWidth)
-                    .modifier(DesktopFloatingSurface())
-                    .padding(.leading, SidebarLayout.outerInset)
-                    .padding(.top, DesktopChromeLayout.topInset)
-                    .padding(.bottom, SidebarLayout.outerInset)
+                if !sidebarCollapsed {
+                    SidebarView(selection: sidebarSelection, onSearchSelected: {
+                        path = []
+                        sidebarSearchFocusRequested = true
+                    }, onToggleSidebar: {
+                        withAnimation(AppAnimation.standard) { sidebarCollapsed = true }
+                    })
+                        .frame(width: sidebarWidth)
+                        .modifier(DesktopFloatingSurface())
+                        .padding(.leading, SidebarLayout.outerInset)
+                        .padding(.top, DesktopChromeLayout.topInset)
+                        .padding(.bottom, SidebarLayout.outerInset)
+                        .transition(.move(edge: .leading).combined(with: .opacity))
+                }
             }
-            .background(Theme.LikedMusic.background(colorScheme))
+            .overlay(alignment: .topLeading) {
+                if sidebarCollapsed {
+                    DesktopSidebarExpandButton {
+                        withAnimation(AppAnimation.standard) { sidebarCollapsed = false }
+                    }
+                    .padding(.leading, 20)
+                    .padding(.top, DesktopChromeLayout.topInset)
+                }
+            }
+            .environment(\.sidebarCollapsed, sidebarCollapsed)
             .onAppear { mainColumnGeometry.update(layout) }
             .onChange(of: layout) { mainColumnGeometry.update($0) }
         }
@@ -523,6 +568,11 @@ struct MainWindow: View {
                 }
             }
                 .desktopContentClearance()
+                #if os(macOS)
+                // The folded-away sidebar's expand control floats over this
+                // corner, so the page leaves that band free.
+                .padding(.top, sidebarCollapsed && !compactWindowLayout ? 48 : 0)
+                #endif
                 .legacyIPadContentClearance(geometry: mainColumnGeometry)
                 #if os(iOS)
                 .environment(\.sceneScrollPage, .init(section: selection, path: []))
@@ -531,6 +581,7 @@ struct MainWindow: View {
                 .appDestinations()
         }
         .environment(\.mainColumnGeometry, mainColumnGeometry)
+        .environment(\.closeSettings, closeSettings)
         .environment(\.popDestination, {
             guard !path.isEmpty else { return }
             path.removeLast()
@@ -565,7 +616,16 @@ struct MainWindow: View {
             #if os(iOS)
             dismissLegacyIPadKeyboard()
             #endif
-            path = []
+            #if os(macOS)
+            AppDelegate.shared?.isShowingSettings = next == .settings
+            #endif
+            if let previous = settingsReturn, previous.selection == next {
+                // Returning from settings: put the pushed pages back.
+                path = previous.path
+                settingsReturn = nil
+            } else {
+                path = []
+            }
         }
     }
 

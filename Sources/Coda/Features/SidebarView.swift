@@ -11,6 +11,8 @@ enum SidebarLayout {
 struct SidebarView: View {
     @Binding var selection: SidebarItem
     var onSearchSelected: () -> Void = {}
+    /// Desktop only: folds the sidebar away. `nil` leaves the control out.
+    var onToggleSidebar: (() -> Void)? = nil
 
     @EnvironmentObject private var account: AccountStore
     @ObservedObject private var accountManager = MusicAccountManager.shared
@@ -116,6 +118,7 @@ struct SidebarView: View {
             HStack(spacing: 4) {
                 platformMenu
                 Spacer(minLength: 0)
+                if let onToggleSidebar { sidebarToggleButton(onToggleSidebar) }
                 settingsButton
             }
             .padding(.leading, SidebarLayout.contentInset)
@@ -233,6 +236,7 @@ struct SidebarView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(SwitcherRowButtonStyle(isCurrent: isCurrent))
+        .noFocusRing()
         .disabled(accountManager.isSwitching)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(identity.accessibilityText)
@@ -369,6 +373,19 @@ struct SidebarView: View {
         .tint(Theme.accent)
         .accessibilityLabel("设置")
         .accessibilityIdentifier("sidebarSettingsButton")
+    }
+
+    private func sidebarToggleButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "sidebar.left")
+                .font(.system(size: 16))
+                .frame(width: SidebarLayout.hitSize, height: 56)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(SidebarSettingsButtonStyle())
+        .tint(Theme.accent)
+        .noFocusRing()
+        .accessibilityLabel("收起侧栏")
     }
 
     private var settingsIcon: some View {

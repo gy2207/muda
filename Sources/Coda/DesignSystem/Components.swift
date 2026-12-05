@@ -130,6 +130,9 @@ struct SectionHeader: View {
                     }
                 }
                 .buttonStyle(.plain)
+                // The window's first keyboard focus lands here on launch, and
+                // the ring reads as a stray border around the title.
+                .noFocusRing()
                 .scrollAwareHover { hovering in
                     withAnimation(AppAnimation.quick) { isHovering = hovering }
                 }

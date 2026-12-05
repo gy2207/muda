@@ -126,6 +126,12 @@ final class SettingsManager: ObservableObject {
         static let desktopLyricsUnsungColorHex = "settings.desktopLyricsUnsungColorHex"
         static let themeColorHex = "settings.themeColorHex"
         static let accentColorHex = "settings.accentColorHex"
+        static let customColors = "settings.customColors"
+        static let menuBarItem = "settings.menuBarItem"
+        static let menuBarItemOnlyIcon = "settings.menuBarItemOnlyIcon"
+        static let menuBarItemLyrics = "settings.menuBarItemLyrics"
+        static let menuBarItemKaraoke = "settings.menuBarItemKaraoke"
+        static let menuBarItemWidth = "settings.menuBarItemWidth"
         static let accentFollowsTheme = "settings.accentFollowsTheme"
         static let glassStyle = "settings.glassStyle"
         static let windowOpacity = "settings.windowOpacity"
@@ -271,6 +277,35 @@ final class SettingsManager: ObservableObject {
     @Published var outputDeviceUID: String {
         didSet { UserDefaults.standard.set(outputDeviceUID, forKey: Keys.outputDevice) }
     }
+
+    /// The menu bar item: a drawn note icon, optionally followed by the current
+    /// lyric line or the track title.
+    @Published var showMenuBarItem: Bool {
+        didSet { UserDefaults.standard.set(showMenuBarItem, forKey: Keys.menuBarItem) }
+    }
+
+    /// Show the icon alone, without any text beside it.
+    @Published var menuBarItemShowsOnlyIcon: Bool {
+        didSet { UserDefaults.standard.set(menuBarItemShowsOnlyIcon, forKey: Keys.menuBarItemOnlyIcon) }
+    }
+
+    /// Show the current lyric line beside the icon instead of the track title.
+    @Published var menuBarItemShowsLyrics: Bool {
+        didSet { UserDefaults.standard.set(menuBarItemShowsLyrics, forKey: Keys.menuBarItemLyrics) }
+    }
+
+    /// Colour the lyric line as it is sung, like the desktop lyrics do.
+    @Published var menuBarItemShowsKaraoke: Bool {
+        didSet { UserDefaults.standard.set(menuBarItemShowsKaraoke, forKey: Keys.menuBarItemKaraoke) }
+    }
+
+    /// The item's fixed width, so the menu bar stops resizing as the text
+    /// beside the icon changes.
+    static let menuBarItemWidthRange: ClosedRange<Double> = 80...400
+
+    @Published var menuBarItemWidth: Double {
+        didSet { UserDefaults.standard.set(menuBarItemWidth, forKey: Keys.menuBarItemWidth) }
+    }
     #endif
 
     #if os(iOS)
@@ -353,6 +388,17 @@ final class SettingsManager: ObservableObject {
 
     @Published var desktopLyricsUnsungColorHex: String {
         didSet { UserDefaults.standard.set(desktopLyricsUnsungColorHex, forKey: Keys.desktopLyricsUnsungColorHex) }
+    }
+
+    /// The colour setting a saved colour belongs to.
+    enum CustomColorSlot: String {
+        case theme, accent, lyrics, lyricsSung, lyricsUnsung
+    }
+
+    /// Colours saved from a picker, keyed by the setting they were saved in, so
+    /// each colour row keeps a list of its own.
+    @Published var customColors: [String: [String]] {
+        didSet { UserDefaults.standard.set(customColors, forKey: Keys.customColors) }
     }
 
     /// The colour the whole interface is built from, as sRGB hex. Empty follows
@@ -473,6 +519,15 @@ final class SettingsManager: ObservableObject {
         audioCacheLimit = (defaults.object(forKey: Keys.audioCacheLimit) as? Int64)
             ?? Self.defaultAudioCacheLimit
         outputDeviceUID = defaults.string(forKey: Keys.outputDevice) ?? ""
+        showMenuBarItem = defaults.object(forKey: Keys.menuBarItem) as? Bool ?? false
+        menuBarItemShowsOnlyIcon = defaults.object(forKey: Keys.menuBarItemOnlyIcon) as? Bool ?? false
+        menuBarItemShowsLyrics = defaults.object(forKey: Keys.menuBarItemLyrics) as? Bool ?? false
+        menuBarItemShowsKaraoke = defaults.object(forKey: Keys.menuBarItemKaraoke) as? Bool ?? false
+        menuBarItemWidth = min(
+            max(defaults.object(forKey: Keys.menuBarItemWidth) as? Double ?? 200,
+                Self.menuBarItemWidthRange.lowerBound),
+            Self.menuBarItemWidthRange.upperBound
+        )
         #endif
         #if os(iOS)
         keepNowPlayingAwake = defaults.bool(forKey: Keys.keepNowPlayingAwake)
@@ -509,6 +564,7 @@ final class SettingsManager: ObservableObject {
         )
         themeColorHex = defaults.string(forKey: Keys.themeColorHex) ?? ""
         accentColorHex = defaults.string(forKey: Keys.accentColorHex) ?? ColorPreset.defaultAccent.hex
+        customColors = defaults.dictionary(forKey: Keys.customColors) as? [String: [String]] ?? [:]
         accentFollowsTheme = defaults.object(forKey: Keys.accentFollowsTheme) as? Bool ?? true
         glassStyle = defaults.string(forKey: Keys.glassStyle) ?? CodaGlassStyle.liquid.rawValue
         let storedWindowOpacity = defaults.object(forKey: Keys.windowOpacity) as? Double ?? 1
